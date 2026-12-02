@@ -23,11 +23,10 @@ RUN apk add --no-cache gcc g++ musl-dev m4 flex bison git binutils && \
     #     ! -name "root.dat" ! -name "en*.dat" ! -name "zh*.dat" -delete 2>/dev/null || true
 
 # ==========================================
-# 第二阶段：极简纯净运行阶段
+# 第二阶段：极简纯净运行阶段 (对齐 UID 65532)
 # ==========================================
 FROM docker.io/library/python:3.13-alpine
 
-# 清理运行期完全用不到的标准库组件 (pip / ensurepip / idle / docs / tests)
 RUN rm -rf \
     /usr/local/lib/python3.13/ensurepip \
     /usr/local/lib/python3.13/idlelib \
@@ -37,21 +36,25 @@ RUN rm -rf \
     /usr/local/lib/python3.13/unittest \
     /usr/local/lib/python3.13/site-packages/pip* \
     /usr/local/bin/pip* \
-    /root/.cache /tmp/*
+    /root/.cache /tmp/* && \
+    # ⭐️ 对齐 distroless nonroot (65532:65532)，消除共享卷 :U 权属覆写冲突
+    addgroup -g 65532 -S tally && \
+    adduser -u 65532 -S -G tally -h /app -s /sbin/nologin tally && \
+    mkdir -p /app /data && \
+    chown -R 65532:65532 /app /data
 
-# 仅拷入剥离干净的虚拟环境
-COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder --chown=65532:65532 /opt/venv /opt/venv
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FAVA_HOST="0.0.0.0" \
     FAVA_PORT="5000" \
-    BEANCOUNT_FILE="/app/main.bean" \
+    BEANCOUNT_FILE="/data/main.bean" \
     TZ="Asia/Shanghai"
 
+USER 65532:65532
 WORKDIR /app
 EXPOSE 5000
 
-# 使用 exec 接管 PID 1 信号；仅当 FAVA_PREFIX 非空时传 --prefix
 CMD ["sh", "-c", "exec fava ${FAVA_PREFIX:+--prefix \"$FAVA_PREFIX\"} \"${BEANCOUNT_FILE}\""]

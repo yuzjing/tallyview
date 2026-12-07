@@ -2,10 +2,10 @@
 [components]
 beancount = "3.2.3"
 fava = "1.31"
-fava-dashboards = "2.0.3"
+fava-dashboards = "2.1.0"
 fava-envelope = "0.5.9"
-fava-portfolio-returns = "2.7.0"
+fava-portfolio-returns = "2.8.0"
 beancount-reds-plugins = "0.4.0"
 
 [meta]
-last_updated = "2026-11-23"
+last_updated = "2026-12-07"
